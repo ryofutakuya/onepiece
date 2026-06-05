@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f0f1a">
+  <title>ワンピース クイズ</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
+    :root {
+      --red: #e63946;
+      --gold: #f4a517;
+      --dark: #1a1a2e;
+      --darker: #0f0f1a;
+      --card-bg: #16213e;
+      --card-border: #0f3460;
+      --text: #e8e8f0;
+      --muted: #8888aa;
+      --easy: #22c55e;
+      --medium: #f59e0b;
+      --hard: #ef4444;
+      --expert: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--darker);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== BACKGROUND ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(230,57,70,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(244,165,23,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(15,52,96,0.3) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .logo-skull {
+      font-size: 56px;
+      line-height: 1;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 20px rgba(244,165,23,0.6));
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, var(--gold) 0%, #ff6b35 50%, var(--red) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      line-height: 1.1;
+    }
+
+    header p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* ===== PROGRESS ===== */
+    .progress-bar-wrap {
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      height: 6px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--red));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    /* ===== QUIZ CARD ===== */
+    .quiz-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 36px 40px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .quiz-card.slide-out {
+      transform: translateX(-60px);
+      opacity: 0;
+    }
+
+    .quiz-card.slide-in {
+      transform: translateX(60px);
+      opacity: 0;
+    }
+
+    /* ===== BADGE ===== */
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .q-number {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .difficulty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .difficulty-badge.easy   { background: rgba(34,197,94,0.15);  color: var(--easy);   border: 1px solid rgba(34,197,94,0.3); }
+    .difficulty-badge.medium { background: rgba(245,158,11,0.15); color: var(--medium); border: 1px solid rgba(245,158,11,0.3); }
+    .difficulty-badge.hard   { background: rgba(239,68,68,0.15);  color: var(--hard);   border: 1px solid rgba(239,68,68,0.3); }
+    .difficulty-badge.expert { background: rgba(168,85,247,0.15); color: var(--expert); border: 1px solid rgba(168,85,247,0.3); }
+
+    /* ===== QUESTION ===== */
+    .question-text {
+      font-size: clamp(1.05rem, 3vw, 1.25rem);
+      font-weight: 700;
+      line-height: 1.65;
+      margin-bottom: 30px;
+      color: #f0f0ff;
+    }
+
+    /* ===== OPTIONS ===== */
+    .options {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option-btn {
+      position: relative;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 14px 20px;
+      text-align: left;
+      color: var(--text);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+
+    .option-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(244,165,23,0.1), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .option-btn:hover:not(:disabled)::before { opacity: 1; }
+    .option-btn:hover:not(:disabled) {
+      border-color: rgba(244,165,23,0.4);
+      transform: translateX(4px);
+    }
+
+    .option-btn.correct {
+      background: rgba(34,197,94,0.15);
+      border-color: var(--easy);
+      color: #86efac;
+    }
+
+    .option-btn.wrong {
+      background: rgba(239,68,68,0.12);
+      border-color: var(--hard);
+      color: #fca5a5;
+    }
+
+    .option-btn.show-correct {
+      background: rgba(34,197,94,0.08);
+      border-color: rgba(34,197,94,0.4);
+      color: #86efac;
+    }
+
+    .option-btn:disabled { cursor: default; transform: none; }
+
+    .option-label {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.08);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ===== FEEDBACK ===== */
+    .feedback {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .feedback.correct-fb {
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.25);
+      color: #86efac;
+    }
+
+    .feedback.wrong-fb {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      color: #fca5a5;
+    }
+
+    /* ===== NEXT BUTTON ===== */
+    .next-btn {
+      margin-top: 28px;
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--gold), #ff6b35);
+      color: #1a0a00;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 1rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: none;
+      letter-spacing: 0.05em;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(244,165,23,0.35);
+    }
+
+    .next-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(244,165,23,0.5);
+    }
+
+    .next-btn:active { transform: translateY(0); }
+
+    /* ===== SCORE SCREEN ===== */
+    .score-screen {
+      display: none;
+      text-align: center;
+    }
+
+    .score-screen.active { display: block; }
+
+    .score-trophy {
+      font-size: 80px;
+      margin-bottom: 16px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .score-title {
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--red));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    .score-subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 40px;
+    }
+
+    .score-circle {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: conic-gradient(var(--gold) 0deg, var(--red) var(--angle, 0deg), rgba(255,255,255,0.06) var(--angle, 0deg));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 40px;
+      position: relative;
+      box-shadow: 0 0 40px rgba(244,165,23,0.3);
+    }
+
+    .score-circle::before {
+      content: '';
+      position: absolute;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: var(--darker);
+    }
+
+    .score-number {
+      position: relative;
+      z-index: 1;
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .score-number span {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      padding: 8px 28px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      margin-bottom: 40px;
+    }
+
+    .result-list {
+      text-align: left;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.85rem;
+    }
+
+    .result-item:last-child { border-bottom: none; }
+
+    .result-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+    .result-q { color: var(--muted); margin-bottom: 3px; font-size: 0.8rem; }
+    .result-a { font-weight: 700; }
+    .result-a.ok { color: #86efac; }
+    .result-a.ng { color: #fca5a5; }
+
+    .retry-btn {
+      padding: 14px 48px;
+      background: linear-gradient(135deg, var(--gold), #ff6b35);
+      color: #1a0a00;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 1rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(244,165,23,0.35);
+    }
+
+    .retry-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(244,165,23,0.5);
+    }
+
+    /* ===== QUIZ SECTION TOGGLE ===== */
+    #quiz-section { display: block; }
+    #quiz-section.hidden { display: none; }
+
+    @media (max-width: 540px) {
+      .wrapper { padding: 24px 16px env(safe-area-inset-bottom, 40px); }
+      header { margin-bottom: 28px; }
+      .logo-skull { font-size: 42px; }
+      header p { font-size: 0.85rem; }
+      .quiz-card { padding: 22px 18px; border-radius: 16px; }
+      .question-text { font-size: 1rem; margin-bottom: 20px; }
+      .option-btn {
+        padding: 16px 16px;
+        font-size: 0.9rem;
+        min-height: 52px; /* タップしやすいサイズ */
+      }
+      .option-label { width: 24px; height: 24px; line-height: 24px; margin-right: 10px; }
+      .feedback { font-size: 0.82rem; }
+      .next-btn { padding: 17px; font-size: 1rem; min-height: 54px; }
+      .score-trophy { font-size: 60px; }
+      .score-circle { width: 140px; height: 140px; }
+      .score-circle::before { width: 110px; height: 110px; }
+      .score-number { font-size: 2.2rem; }
+      .rank-badge { font-size: 0.9rem; padding: 7px 20px; }
+      .result-item { padding: 12px 16px; font-size: 0.8rem; }
+      .retry-btn { width: 100%; padding: 16px; min-height: 54px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-skull">☠️</div>
+    <h1>ONE PIECE QUIZ</h1>
+    <p>麦わらの一味と一緒に冒険の知識を試せ！</p>
+  </header>
+
+  <div id="quiz-section">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="progress-label" id="progress-label">1 / 15</div>
+
+    <div class="quiz-card" id="quiz-card">
+      <div class="card-meta">
+        <span class="q-number" id="q-number">Q.1</span>
+        <span class="difficulty-badge" id="diff-badge"></span>
+      </div>
+      <p class="question-text" id="question-text"></p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="next-btn">次の問題へ →</button>
+    </div>
+  </div>
+
+  <div class="score-screen" id="score-screen">
+    <div class="score-trophy" id="trophy-icon">🏆</div>
+    <h2 class="score-title" id="score-title">クイズ完了！</h2>
+    <p class="score-subtitle" id="score-subtitle"></p>
+    <div class="score-circle" id="score-circle">
+      <div class="score-number" id="score-number"></div>
+    </div>
+    <div class="rank-badge" id="rank-badge"></div>
+    <div class="result-list" id="result-list"></div>
+    <button class="retry-btn" onclick="restart()">もう一度挑戦する 🔁</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "モンキー・D・ルフィの夢は何？",
+    options: ["最強の剣豪になる", "海賊王になる", "世界を征服する", "グランドラインを制覇する"],
+    answer: 1,
+    difficulty: "easy",
+    explanation: "ルフィの夢は「海賊王」になること。シャンクスに憧れ、幼い頃からその夢を追い続けています。"
+  },
+  {
+    q: "ロロノア・ゾロが目指しているのは何？",
+    options: ["世界一の海賊", "世界一の剣豪", "世界一の賞金稼ぎ", "世界一の船大工"],
+    answer: 1,
+    difficulty: "easy",
+    explanation: "ゾロの夢は「世界一の大剣豪」になること。クイナとの約束を果たすために戦い続けています。"
+  },
+  {
+    q: "ナミが本当に欲しいものは何？",
+    options: ["世界地図", "莫大な富", "悪魔の実", "王国"],
+    answer: 0,
+    difficulty: "easy",
+    explanation: "ナミの夢は「世界地図を描くこと」。航海士として全ての海を記録したいと願っています。"
+  },
+  {
+    q: "サンジが探している幻の海「オールブルー」とは何？",
+    options: [
+      "全ての魚が集まる幻の海",
+      "四つの海が交わる場所",
+      "グランドラインの終点",
+      "カラーリングされた特別な海"
+    ],
+    answer: 0,
+    difficulty: "medium",
+    explanation: "オールブルーは東西南北の海に生息する全ての魚が集まるという伝説の海。コックのサンジが焦がれる聖地です。"
+  },
+  {
+    q: "ウソップの別名「狙撃の王様」の元ネタとなった彼の故郷の村の名前は？",
+    options: ["シロップ村", "ダルメシアン村", "コビー村", "フーシャ村"],
+    answer: 0,
+    difficulty: "medium",
+    explanation: "ウソップはシロップ村の出身。のちに「ゴッドウソップ」の異名も持つようになります。"
+  },
+  {
+    q: "ロビンが食べた悪魔の実「ハナハナの実」の能力はどれ？",
+    options: [
+      "花を操る",
+      "体の一部をあらゆる場所に生やす",
+      "風景に溶け込む",
+      "記憶を読み取る"
+    ],
+    answer: 1,
+    difficulty: "medium",
+    explanation: "ハナハナの実は体のパーツをあらゆる場所に生やす能力。ロビンは腕や目などを複数生やして戦います。"
+  },
+  {
+    q: "フランキーが麦わらの一味のために作った船の名前は？",
+    options: ["メリー号", "サウザンドサニー号", "ゴーイングハッピー号", "ポーラータング号"],
+    answer: 1,
+    difficulty: "easy",
+    explanation: "ウォーターセブン編でフランキーが設計・建造した「サウザンドサニー号」が麦わら海賊団の2代目船です。"
+  },
+  {
+    q: "ブルックが食べた悪魔の実「ヨミヨミの実」の能力は？",
+    options: [
+      "骨を自在に操る",
+      "死後一度だけ蘇ることができる",
+      "魂を抜き取る",
+      "冥界と現世を行き来する"
+    ],
+    answer: 1,
+    difficulty: "medium",
+    explanation: "ヨミヨミの実は死後一度だけ蘇れる能力。ブルックは骨だけの姿で生きており、魂を肉体から切り離す能力も使います。"
+  },
+  {
+    q: "「覇王色の覇気」を初めて作中で使ったのは誰？",
+    options: ["シャンクス", "白ひげ", "ルフィ", "レイリー"],
+    answer: 0,
+    difficulty: "hard",
+    explanation: "フーシャ村でシャンクスが海王類を追い払ったシーンが覇王色の覇気の初出とされています。"
+  },
+  {
+    q: "ワノ国編でルフィが覚醒した悪魔の実「ゴムゴムの実」の真の名前は？",
+    options: ["ヒトヒトの実 幻獣種 モデル大仏", "ヒトヒトの実 幻獣種 モデルニカ", "ゴムゴムの実 覚醒型", "ハナハナの実 覚醒型"],
+    answer: 1,
+    difficulty: "hard",
+    explanation: "ゴムゴムの実の真の名は「ヒトヒトの実 幻獣種 モデルニカ」。太陽の神ニカの肉体を持つ伝説の実です。"
+  },
+  {
+    q: "四皇「百獣のカイドウ」が食べた悪魔の実は？",
+    options: [
+      "リュウリュウの実 幻獣種 モデル竜",
+      "ウオウオの実 幻獣種 モデル竜",
+      "イヌイヌの実 幻獣種 モデル竜",
+      "ネコネコの実 幻獣種 モデル竜"
+    ],
+    answer: 1,
+    difficulty: "hard",
+    explanation: "カイドウが食べたのは「ウオウオの実 幻獣種 モデル青龍」。魚類系の幻獣種という意外な分類です。"
+  },
+  {
+    q: "ポーネグリフを解読できる「考古学者」としてロビンが目指すのは何？",
+    options: [
+      "「空白の百年」の真実を知ること",
+      "世界政府を打倒すること",
+      "オハラの意志を継ぐこと",
+      "悪魔の実の起源を解明すること"
+    ],
+    answer: 0,
+    difficulty: "hard",
+    explanation: "ロビンの夢は「空白の百年の真実を知ること」。オハラの学者たちが命を懸けて追い続けた謎です。"
+  },
+  {
+    q: "ルフィ・ロー・キッドがワノ国で共闘した際に倒した四皇は誰？",
+    options: ["ビッグ・マム & カイドウ", "黒ひげ & シャンクス", "ビッグ・マム & 黒ひげ", "カイドウ単体のみ"],
+    answer: 0,
+    difficulty: "hard",
+    explanation: "ワノ国では、ルフィ・ロー・キッドがそれぞれビッグ・マムとカイドウを同時に打倒した歴史的な戦いでした。"
+  },
+  {
+    q: "「レッドライン」と「グランドライン」の交差点に浮かぶ天空の城の名前は？",
+    options: ["マリージョア", "エニエスロビー", "インペルダウン", "シャボンディ諸島"],
+    answer: 0,
+    difficulty: "expert",
+    explanation: "マリージョア（聖地マリージョア）は天竜人たちが住む天空の城。レッドラインの頂上に位置します。"
+  },
+  {
+    q: "「ジョイボーイ」という人物が世界政府に残したとされるポーネグリフには何が記されていたか？",
+    options: [
+      "「空白の百年」の歴史",
+      "謝罪の言葉",
+      "幻の島ラフテルへの航路",
+      "悪魔の実の製造方法"
+    ],
+    answer: 1,
+    difficulty: "expert",
+    explanation: "ロビンがポセイドン(しらほし)と会った際に読み解いたポーネグリフには、ジョイボーイからの謝罪文が記されていました。"
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+let results = [];
+
+const labels = ['A', 'B', 'C', 'D'];
+const diffLabels = { easy: '⭐ かんたん', medium: '⭐⭐ ふつう', hard: '⭐⭐⭐ むずかしい', expert: '💀 超難問' };
+
+function init() {
+  current = 0; score = 0; answered = false; results = [];
+  document.getElementById('quiz-section').classList.remove('hidden');
+  document.getElementById('score-screen').classList.remove('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  answered = false;
+
+  document.getElementById('q-number').textContent = `Q.${current + 1}`;
+  document.getElementById('question-text').textContent = q.q;
+
+  const badge = document.getElementById('diff-badge');
+  badge.textContent = diffLabels[q.difficulty];
+  badge.className = `difficulty-badge ${q.difficulty}`;
+
+  const total = QUESTIONS.length;
+  const pct = (current / total) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${current + 1} / ${total}`;
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-label">${labels[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+  fb.textContent = '';
+
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function selectAnswer(selected) {
+  if (answered) return;
+  answered = true;
+
+  const q = QUESTIONS[current];
+  const correct = q.answer;
+  const btns = document.querySelectorAll('.option-btn');
+  const isCorrect = selected === correct;
+
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === selected && isCorrect) btn.classList.add('correct');
+    else if (i === selected && !isCorrect) btn.classList.add('wrong');
+    else if (i === correct) btn.classList.add('show-correct');
+  });
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    score++;
+    fb.className = 'feedback correct-fb';
+    fb.innerHTML = `✅ <strong>正解！</strong> ${q.explanation}`;
+  } else {
+    fb.className = 'feedback wrong-fb';
+    fb.innerHTML = `❌ <strong>不正解</strong>　正解は「${q.options[correct]}」でした。<br>${q.explanation}`;
+  }
+  fb.style.display = 'block';
+
+  results.push({ q: q.q, correct: isCorrect, answer: q.options[correct] });
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent = current + 1 < QUESTIONS.length ? '次の問題へ →' : '結果を見る 🏴‍☠️';
+}
+
+document.getElementById('next-btn').onclick = () => {
+  const card = document.getElementById('quiz-card');
+  card.classList.add('slide-out');
+  setTimeout(() => {
+    current++;
+    if (current >= QUESTIONS.length) {
+      showScore();
+    } else {
+      card.classList.remove('slide-out');
+      card.classList.add('slide-in');
+      renderQuestion();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          card.classList.remove('slide-in');
+        });
+      });
+    }
+  }, 280);
+};
+
+function showScore() {
+  document.getElementById('quiz-section').classList.add('hidden');
+  const ss = document.getElementById('score-screen');
+  ss.classList.add('active');
+
+  const total = QUESTIONS.length;
+  const pct = Math.round((score / total) * 100);
+
+  document.getElementById('score-number').innerHTML = `${score}<span> / ${total}</span>`;
+
+  const angle = (score / total) * 360;
+  document.getElementById('score-circle').style.setProperty('--angle', angle + 'deg');
+
+  let rank, color, trophy;
+  if (pct >= 93) { rank = '🏴‍☠️ 海賊王級'; color = '#f4a517'; trophy = '👑'; }
+  else if (pct >= 75) { rank = '⚓ 四皇級'; color = '#a855f7'; trophy = '🏆'; }
+  else if (pct >= 55) { rank = '⚔️ 七武海級'; color = '#3b82f6'; trophy = '🥈'; }
+  else if (pct >= 35) { rank = '🔫 海兵級'; color = '#22c55e'; trophy = '🥉'; }
+  else { rank = '🏳️ 新入り海賊'; color = '#6b7280'; trophy = '😅'; }
+
+  document.getElementById('trophy-icon').textContent = trophy;
+  document.getElementById('score-title').textContent = pct >= 75 ? '素晴らしい！' : pct >= 50 ? 'よくできました！' : 'もっと修行が必要！';
+  document.getElementById('score-subtitle').textContent = `正答率 ${pct}%`;
+
+  const rb = document.getElementById('rank-badge');
+  rb.textContent = rank;
+  rb.style.background = `${color}22`;
+  rb.style.color = color;
+  rb.style.border = `1px solid ${color}55`;
+
+  const rl = document.getElementById('result-list');
+  rl.innerHTML = results.map((r, i) => `
+    <div class="result-item">
+      <span class="result-icon">${r.correct ? '✅' : '❌'}</span>
+      <div>
+        <div class="result-q">Q.${i + 1} ${QUESTIONS[i].q.slice(0, 30)}…</div>
+        <div class="result-a ${r.correct ? 'ok' : 'ng'}">${r.correct ? '正解' : `不正解 (正解: ${r.answer})`}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function restart() {
+  const ss = document.getElementById('score-screen');
+  ss.classList.remove('active');
+  init();
+}
+
+init();
+</script>
+</body>
+</html>
